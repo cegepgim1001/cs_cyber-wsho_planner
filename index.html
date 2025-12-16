@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>420-620 Web Stream Security Workshop Planner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons (Unicode usage fallback mostly, but loading for specific classes) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chosen Palette: Secure Horizon -->
+    <!-- Background: Slate-50 (Light/Clean) -->
+    <!-- Primary Text: Slate-800 -->
+    <!-- Accents: Blue-600 (Defensive/Action), Red-600 (Offensive), Emerald-500 (Success/Optimal) -->
+    
+    <!-- Application Structure Plan: 
+         1. Hero Section: Sets the context of the 420-620 course and the goal of the workshop.
+         2. Curriculum Pathways (Interactive Tabs): Allows users to explore "Red Team" vs "Blue Team" content. This separates the two distinct teaching approaches found in the source text.
+            - Includes a Radar Chart to visualize the skill focus differences.
+         3. Infrastructure Lab (Dashboard): A visual guide to the VM setup.
+            - Includes a Donut Chart for RAM allocation to visualize why 16GB is recommended.
+            - Interactive checklists for configuration steps (Hyper-V, Network Mode).
+         4. Communication Strategy (Draft Builder): Allows the user to select a "Tone" and see the generated email response dynamically. 
+         Rationale: This structure breaks the complex proposal into logical phases: "What to teach" -> "How to set it up" -> "How to propose it". 
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Curriculum Radar Chart: 
+            - Goal: Compare. 
+            - Method: Chart.js Radar. 
+            - Interaction: Toggling tabs updates the chart data highlight.
+            - Justification: Shows how Red Team focuses on exploitation (SQLi/XSS) while Blue Team focuses on stability (Availability/WAF).
+         2. Resource Allocation Donut Chart:
+            - Goal: Inform/Relate.
+            - Method: Chart.js Donut.
+            - Interaction: Hover for details on specific VM requirements.
+            - Justification: Visualizes the "Optimal Requirements" data (Host vs Kali vs Target) to explain the hardware constraints.
+         3. Dynamic Draft Viewer:
+            - Goal: Change/Explore.
+            - Method: JS Text Replacement.
+            - Interaction: Buttons to switch between Detailed, Concise, and Casual tones.
+            - Justification: Directly translates the "Draft Options" from the source report into a usable tool.
+         
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 350px;
+            max-height: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .tab-active {
+            border-bottom: 3px solid #2563eb;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+        .tab-inactive {
+            color: #64748b;
+        }
+        .tab-inactive:hover {
+            color: #334155;
+        }
+        /* Custom scrollbar for draft preview */
+        .draft-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .draft-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .draft-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .check-item.completed .check-icon {
+            background-color: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Header / Hero -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-xl font-bold">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900">CyberSec Planner</h1>
+                    <p class="text-xs text-slate-500">For 420-620 Web Stream Workshop</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex space-x-8 text-sm font-medium text-slate-600">
+                <a href="#curriculum" class="hover:text-indigo-600 transition">Curriculum</a>
+                <a href="#infrastructure" class="hover:text-indigo-600 transition">Lab Setup</a>
+                <a href="#communication" class="hover:text-indigo-600 transition"></a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
+
+        <!-- Intro Text -->
+        <section class="text-center max-w-3xl mx-auto">
+            <h2 class="text-3xl font-extrabold text-slate-900 mb-4">Integrate Security into the CS Curriculum</h2>
+            <p class="text-lg text-slate-600 leading-relaxed">
+                This interactive planner helps structure the proposed cybersecurity workshop for the final web stream course (420-620).
+            </p>
+        </section>
+
+        <!-- Section 1: Curriculum Pathways -->
+        <section id="curriculum" class="scroll-mt-24">
+            <div class="flex flex-col md:flex-row items-center justify-between mb-8">
+                <div class="max-w-xl">
+                    <h3 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-graduation-cap text-indigo-500"></i> Curriculum Tracks
+                    </h3>
+                    <p class="mt-2 text-slate-600">
+                        Choose between an Offensive (Red Team) or Defensive (Blue Team) focus. 
+                        Both approaches map to industry-standard frameworks from EC-Council and Cisco.
+                    </p>
+                </div>
+                
+                <!-- Tab Toggle -->
+                <div class="mt-4 md:mt-0 bg-white p-1 rounded-lg border border-slate-200 inline-flex shadow-sm">
+                    <button id="btn-red-team" onclick="switchTrack('red')" class="px-4 py-2 text-sm font-medium rounded-md transition-colors bg-red-50 text-red-700 shadow-sm border border-red-100">
+                        <i class="fa-solid fa-bug mr-2"></i> Red Team
+                    </button>
+                    <button id="btn-blue-team" onclick="switchTrack('blue')" class="px-4 py-2 text-sm font-medium rounded-md transition-colors text-slate-500 hover:text-slate-700">
+                        <i class="fa-solid fa-shield-heart mr-2"></i> Blue Team
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                <!-- Track Details Card -->
+                <div class="bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden h-full">
+                    <div id="track-header" class="px-6 py-4 bg-red-50 border-b border-red-100 flex justify-between items-center">
+                        <h4 id="track-title" class="text-lg font-bold text-red-800">Offensive Security Focus</h4>
+                        <span id="track-badge" class="px-2 py-1 bg-white text-red-600 text-xs font-bold rounded shadow-sm border border-red-100">Recommended</span>
+                    </div>
+                    <div class="p-6 space-y-6">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Primary Goal</p>
+                            <p id="track-goal" class="text-slate-700 font-medium text-lg">
+                                Break the code to learn defensive coding. Students act as attackers.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Frameworks</p>
+                                <ul id="track-frameworks" class="text-sm text-slate-700 space-y-2">
+                                    <li class="flex items-start gap-2"><i class="fa-solid fa-check text-green-500 mt-1"></i> CEH (Module 14: Web Hacking)</li>
+                                    <li class="flex items-start gap-2"><i class="fa-solid fa-check text-green-500 mt-1"></i> Cisco Ethical Hacker</li>
+                                </ul>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Key Activities</p>
+                                <ul id="track-activities" class="text-sm text-slate-700 space-y-2">
+                                    <li class="flex items-start gap-2"><i class="fa-solid fa-bolt text-amber-500 mt-1"></i> SQL Injection</li>
+                                    <li class="flex items-start gap-2"><i class="fa-solid fa-bolt text-amber-500 mt-1"></i> Cross-Site Scripting (XSS)</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Recommended Tools</p>
+                            <div id="track-tools" class="flex flex-wrap gap-2">
+                                <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm border">Burp Suite</span>
+                                <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm border">OWASP ZAP</span>
+                                <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm border">Kali Linux</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Radar Chart Container -->
+                <div class="bg-white rounded-xl shadow-lg border border-slate-100 p-6 flex flex-col h-full">
+                    <h4 class="text-lg font-bold text-slate-800 mb-2">Skill Impact Analysis</h4>
+                    <p class="text-sm text-slate-500 mb-6">Comparing the learning outcomes of the selected track against the alternative.</p>
+                    
+                    <div class="flex-grow flex items-center justify-center">
+                        <div class="chart-container">
+                            <canvas id="curriculumChart"></canvas>
+                        </div>
+                    </div>
+                    <p class="text-xs text-center text-slate-400 mt-4">Values represent relative emphasis (0-100)</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Infrastructure Lab -->
+        <section id="infrastructure" class="scroll-mt-24 pt-10 border-t border-slate-200">
+            <div class="max-w-4xl">
+                <h3 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-server text-indigo-500"></i> Laboratory Infrastructure
+                </h3>
+                <p class="mt-2 text-slate-600">
+                    A stable environment is critical for student success. This section outlines the <strong>optimal configuration</strong> to avoid common classroom technical issues (lag, crashes, network isolation).
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
+                
+                <!-- Left: Hardware Checklist -->
+                <div class="lg:col-span-1 bg-white rounded-xl shadow-lg border border-slate-100 p-6">
+                    <h4 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-laptop-code text-indigo-500"></i> Host Requirements
+                    </h4>
+                    
+                    <div class="space-y-4">
+                        <!-- RAM -->
+                        <div class="p-3 bg-indigo-50 rounded border border-indigo-100">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-sm font-bold text-indigo-900">RAM</span>
+                                <span class="text-xs font-bold px-2 py-0.5 bg-white text-indigo-600 rounded border border-indigo-200">Optimal: 16GB</span>
+                            </div>
+                            <p class="text-xs text-indigo-700">Crucial for running Host + 2 VMs smoothly.</p>
+                        </div>
+
+                        <!-- Storage -->
+                        <div class="p-3 bg-white rounded border border-slate-200">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-sm font-bold text-slate-700">Storage</span>
+                                <span class="text-xs text-slate-500">60GB SSD Free</span>
+                            </div>
+                            <p class="text-xs text-slate-500">HDDs cause severe lag.</p>
+                        </div>
+
+                         <!-- CPU -->
+                         <div class="p-3 bg-white rounded border border-slate-200">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-sm font-bold text-slate-700">CPU</span>
+                                <span class="text-xs text-slate-500">4 Cores / 8 Threads</span>
+                            </div>
+                            <p class="text-xs text-slate-500">Min 2 vCPUs needed for Kali.</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 border-t pt-4">
+                        <h5 class="text-sm font-bold text-slate-800 mb-2">Target Architecture</h5>
+                        <div class="flex items-center gap-2 text-sm text-slate-600">
+                            <i class="fa-brands fa-windows text-blue-500"></i>
+                            <i class="fa-brands fa-apple text-slate-800"></i>
+                            <span>x64 (Intel/AMD)</span>
+                        </div>
+                        <p class="text-xs text-red-500 mt-2 font-medium">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Apple Silicon (M1/M2) not supported by standard VirtualBox.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Middle: Resource Visualization -->
+                <div class="lg:col-span-1 bg-white rounded-xl shadow-lg border border-slate-100 p-6 flex flex-col items-center">
+                    <h4 class="font-bold text-slate-800 mb-2 w-full text-center">RAM Budget (16GB Host)</h4>
+                    <p class="text-xs text-slate-500 mb-4 text-center">Where the memory goes during the lab.</p>
+                    
+                    <div class="chart-container h-64 w-full">
+                        <canvas id="ramChart"></canvas>
+                    </div>
+
+                    <div class="mt-4 text-xs text-slate-400 text-center">
+                        Host OS needs ~8GB to remain responsive while VMs are running.
+                    </div>
+                </div>
+
+                <!-- Right: Critical Config Steps -->
+                <div class="lg:col-span-1 bg-white rounded-xl shadow-lg border border-slate-100 p-6">
+                    <h4 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-indigo-500"></i> Critical Config
+                    </h4>
+
+                    <div class="space-y-3">
+                        <!-- Config Item 1 -->
+                        <div class="group border border-slate-200 rounded-lg p-3 hover:border-red-300 transition-colors cursor-pointer" onclick="toggleConfigDetails('hyperv')">
+                            <div class="flex items-start gap-3">
+                                <div class="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0 text-xs font-bold">1</div>
+                                <div>
+                                    <h5 class="text-sm font-bold text-slate-800 group-hover:text-red-600 transition">Disable Hyper-V</h5>
+                                    <p class="text-xs text-slate-500">Windows hosts ONLY.</p>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-slate-300 ml-auto text-xs mt-1 transition-transform" id="icon-hyperv"></i>
+                            </div>
+                            <div id="details-hyperv" class="hidden mt-2 text-xs text-slate-600 bg-slate-50 p-2 rounded">
+                                Hyper-V, WSL2, and Docker Desktop conflict with VirtualBox, causing severe lag (green turtle icon). Must be disabled to get raw performance.
+                            </div>
+                        </div>
+
+                        <!-- Config Item 2 -->
+                        <div class="group border border-slate-200 rounded-lg p-3 hover:border-blue-300 transition-colors cursor-pointer" onclick="toggleConfigDetails('nat')">
+                            <div class="flex items-start gap-3">
+                                <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 text-xs font-bold">2</div>
+                                <div>
+                                    <h5 class="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition">Network: "NAT Network"</h5>
+                                    <p class="text-xs text-slate-500">Not "NAT", Not "Bridged".</p>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-slate-300 ml-auto text-xs mt-1 transition-transform" id="icon-nat"></i>
+                            </div>
+                            <div id="details-nat" class="hidden mt-2 text-xs text-slate-600 bg-slate-50 p-2 rounded">
+                                Creates a private network bubble where VMs can see each other (attack/defend) but are isolated from the college Wi-Fi.
+                            </div>
+                        </div>
+
+                         <!-- Config Item 3 -->
+                         <div class="group border border-slate-200 rounded-lg p-3 hover:border-emerald-300 transition-colors cursor-pointer" onclick="toggleConfigDetails('target')">
+                            <div class="flex items-start gap-3">
+                                <div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0 text-xs font-bold">3</div>
+                                <div>
+                                    <h5 class="text-sm font-bold text-slate-800 group-hover:text-emerald-600 transition">Target VM</h5>
+                                    <p class="text-xs text-slate-500">OWASP Juice Shop</p>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-slate-300 ml-auto text-xs mt-1 transition-transform" id="icon-target"></i>
+                            </div>
+                            <div id="details-target" class="hidden mt-2 text-xs text-slate-600 bg-slate-50 p-2 rounded">
+                                Deploy via Docker container or lightweight VM. Juice Shop is Node/Angular based—highly relevant for 420-620 web students.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        
+
+    <footer class="bg-slate-900 text-slate-400 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-xs">&copy; Copyright © 2025 Cyber Soho. All Rights Reserved. Workshop Planner.</p>
+        </div>
+    </footer>
+
+    <!-- Logic -->
+    <script>
+        // --- Data ---
+        const curriculumData = {
+            red: {
+                title: "Offensive Security Focus",
+                themeClass: "text-red-800",
+                badgeClass: "text-red-600 bg-white border-red-100",
+                btnClassActive: "bg-red-50 text-red-700 border-red-100 shadow-sm",
+                btnClassInactive: "text-slate-500 hover:text-slate-700",
+                goal: "Break the code to learn defensive coding. Students act as attackers.",
+                frameworks: [
+                    { name: "CEH (Module 14: Web Hacking)", valid: true },
+                    { name: "Cisco Ethical Hacker", valid: true }
+                ],
+                activities: [
+                    { name: "SQL Injection", icon: "fa-bolt", color: "text-amber-500" },
+                    { name: "Cross-Site Scripting (XSS)", icon: "fa-bolt", color: "text-amber-500" }
+                ],
+                tools: ["Burp Suite", "OWASP ZAP", "Kali Linux"],
+                chartData: [90, 90, 20, 30, 60] // SQLi, XSS, Load, WAF, Isolation
+            },
+            blue: {
+                title: "Defensive Security Focus",
+                themeClass: "text-blue-800",
+                badgeClass: "text-blue-600 bg-white border-blue-100",
+                btnClassActive: "bg-blue-50 text-blue-700 border-blue-100 shadow-sm",
+                btnClassInactive: "text-slate-500 hover:text-slate-700",
+                goal: "Ensure reliability and availability. Students act as defenders/admins.",
+                frameworks: [
+                    { name: "CND (Network Defense)", valid: true },
+                    { name: "Cisco Cybersecurity Essentials", valid: true }
+                ],
+                activities: [
+                    { name: "Load Testing (Availability)", icon: "fa-server", color: "text-indigo-500" },
+                    { name: "WAF Implementation", icon: "fa-shield", color: "text-indigo-500" }
+                ],
+                tools: ["Apache JMeter", "ModSecurity", "Log Analysis"],
+                chartData: [20, 20, 90, 85, 50] // SQLi, XSS, Load, WAF, Isolation
+            }
+        };
+
+        const drafts = {
+            detailed: {
+                subject: "Re: Cybersecurity Workshop ideas for 420-620 (EC-Council & Cisco options)",
+                body: `Hi [Name],
+
+Great to hear from you! I definitely remember our conversation. It’s an excellent idea to integrate security into the final web stream course—it adds massive value for the students entering the workforce.
+
+We can approach this two ways depending on which framework you prefer (EC-Council or Cisco NetAcad), as both have excellent material for web developers:
+
+**1. The "Red Team" Approach (Offensive Security)**
+* Curriculum Source: Aligns with **EC-Council's CEH** (Web App Hacking) or Cisco's **Ethical Hacker**.
+* Activity: Penetration test on a vulnerable app (OWASP Top 10: SQL Injection & XSS).
+* Goal: Students learn how their code breaks so they can write better code.
+
+**2. The "Blue Team" Approach (Defensive Security)**
+* Curriculum Source: Maps to **EC-Council's CND** or Cisco’s **Cybersecurity Essentials**.
+* Activity: **Load Testing** to understand "Availability" (CIA triad).
+* Tools: Apache JMeter or ModSecurity.
+
+**Infrastructure/Setup:**
+For Dawson’s infrastructure, the safest route is a **sandbox VM environment**:
+* **Target:** OWASP Juice Shop (Node/Angular based) via Docker.
+* **Attack Box:** Kali Linux VM.
+* **Crucial Config:** 1. **Disable Hyper-V** on Windows laptops (critical for performance).
+    2. Set VMs to **"NAT Network"** so they see each other but are isolated from college Wi-Fi.
+
+I have specific lab sheets for both tracks. Let me know if you want to grab a coffee and look over the materials!
+
+Best regards,
+Behnam`
+            },
+            concise: {
+                subject: "Security Lab Concepts for 420-620 (CEH & Cisco NetAcad adaptations)",
+                body: `Hi [Name],
+
+Good to hear from you.
+
+I have a few workshops from the Cybersecurity AEC adapted for the 420-620 web stream, framed around **EC-Council (CEH/CND)** or **Cisco NetAcad**:
+
+1. **Web Pen Testing:** Using Cisco's **Ethical Hacker** or CEH material, we have students break an app using **SQL Injection** and **XSS**. Teaches defensive coding by exploiting bad code.
+
+2. **Availability & Stress Testing:** Using **Cisco Cybersecurity Essentials** concepts, we set up a lab using **JMeter** to simulate DDoS conditions.
+
+**Infrastructure:**
+We don't need external hosting. I recommend running **OWASP Juice Shop** locally via Docker/VM. 
+*Note:* We must ensure students disable Hyper-V and use "NAT Network" in VirtualBox to avoid issues.
+
+Let me know if you'd like the PDF guides.
+
+Cheers,
+Behnam`
+            },
+            casual: {
+                subject: "Re: Web stream security labs",
+                body: `Hi [Name],
+
+Yes, I remember! For a web dev group, I would definitely pull material from the **Web App Hacking** module of CEH or Cisco's **Ethical Hacker**.
+
+If I were running it for 420-620, I would do a "Capture the Flag" style lab:
+* **Target:** VM running **OWASP Juice Shop** (Node/Angular stack).
+* **Task:** Find 3 vulnerabilities (like Admin bypass or XSS).
+* **Lesson:** Covers offensive (CEH) and patching (CND).
+
+Infrastructure note: Local VMs (VirtualBox) with **Hyper-V disabled** is the way to go to keep traffic off the main network.
+
+Happy to share my slides or lab setups.
+
+Best,
+Behnam`
+            }
+        };
+
+        // --- Chart Objects ---
+        let radarChart = null;
+        let donutChart = null;
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initRadarChart();
+            initDonutChart();
+            updateDraft(); // Load default draft
+        });
+
+        // --- Logic: Curriculum Switcher ---
+        function switchTrack(track) {
+            const data = curriculumData[track];
+            
+            // Buttons
+            const btnRed = document.getElementById('btn-red-team');
+            const btnBlue = document.getElementById('btn-blue-team');
+
+            if(track === 'red') {
+                btnRed.className = `px-4 py-2 text-sm font-medium rounded-md transition-colors border ${data.btnClassActive}`;
+                btnBlue.className = `px-4 py-2 text-sm font-medium rounded-md transition-colors border border-transparent ${data.btnClassInactive}`;
+            } else {
+                btnBlue.className = `px-4 py-2 text-sm font-medium rounded-md transition-colors border ${data.btnClassActive}`;
+                btnRed.className = `px-4 py-2 text-sm font-medium rounded-md transition-colors border border-transparent ${data.btnClassInactive}`;
+            }
+
+            // Text Content
+            document.getElementById('track-title').innerText = data.title;
+            document.getElementById('track-title').className = `text-lg font-bold ${data.themeClass}`;
+            document.getElementById('track-header').className = `px-6 py-4 border-b flex justify-between items-center ${track === 'red' ? 'bg-red-50 border-red-100' : 'bg-blue-50 border-blue-100'}`;
+            document.getElementById('track-badge').className = `px-2 py-1 text-xs font-bold rounded shadow-sm border ${data.badgeClass}`;
+            document.getElementById('track-goal').innerText = data.goal;
+
+            // Lists
+            const frameworkList = document.getElementById('track-frameworks');
+            frameworkList.innerHTML = data.frameworks.map(f => `<li class="flex items-start gap-2"><i class="fa-solid fa-check text-green-500 mt-1"></i> ${f.name}</li>`).join('');
+
+            const activityList = document.getElementById('track-activities');
+            activityList.innerHTML = data.activities.map(a => `<li class="flex items-start gap-2"><i class="fa-solid ${a.icon} ${a.color} mt-1"></i> ${a.name}</li>`).join('');
+
+            const toolsList = document.getElementById('track-tools');
+            toolsList.innerHTML = data.tools.map(t => `<span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm border">${t}</span>`).join('');
+
+            // Update Chart
+            updateRadarChart(data.chartData, track);
+        }
+
+        // --- Logic: Radar Chart ---
+        function initRadarChart() {
+            const ctx = document.getElementById('curriculumChart').getContext('2d');
+            radarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['SQL Injection', 'XSS', 'Load Testing', 'WAF Config', 'Net Isolation'],
+                    datasets: [{
+                        label: 'Skill Emphasis',
+                        data: curriculumData.red.chartData,
+                        fill: true,
+                        backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                        borderColor: 'rgb(239, 68, 68)',
+                        pointBackgroundColor: 'rgb(239, 68, 68)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(239, 68, 68)'
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    elements: {
+                        line: { borderWidth: 3 }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { display: true },
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: { display: false } // Hide numbers for cleaner look
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateRadarChart(data, track) {
+            const color = track === 'red' ? '239, 68, 68' : '37, 99, 235';
+            radarChart.data.datasets[0].data = data;
+            radarChart.data.datasets[0].backgroundColor = `rgba(${color}, 0.2)`;
+            radarChart.data.datasets[0].borderColor = `rgb(${color})`;
+            radarChart.data.datasets[0].pointBackgroundColor = `rgb(${color})`;
+            radarChart.data.datasets[0].pointHoverBorderColor = `rgb(${color})`;
+            radarChart.update();
+        }
+
+        // --- Logic: Donut Chart ---
+        function initDonutChart() {
+            const ctx = document.getElementById('ramChart').getContext('2d');
+            donutChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Host System (OS/Apps)', 'Kali Linux VM', 'Target VM (JuiceShop)', 'Buffer/Free'],
+                    datasets: [{
+                        data: [8, 4, 1, 3], // 16GB Total
+                        backgroundColor: [
+                            '#e2e8f0', // Slate 200 (Host)
+                            '#6366f1', // Indigo 500 (Kali)
+                            '#10b981', // Emerald 500 (Target)
+                            '#f1f5f9'  // Slate 100 (Free)
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 8,
+                                font: { size: 10 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.raw} GB`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Logic: Config Details Accordion ---
+        function toggleConfigDetails(id) {
+            const el = document.getElementById(`details-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                el.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        // --- Logic: Draft Generator ---
+        function updateDraft() {
+            const tone = document.querySelector('input[name="draftTone"]:checked').value;
+            const draft = drafts[tone];
+            
+            // Simple fade effect
+            const bodyEl = document.getElementById('email-body');
+            bodyEl.style.opacity = '0';
+            
+            setTimeout(() => {
+                document.getElementById('email-subject').innerText = draft.subject;
+                bodyEl.innerHTML = formatBody(draft.body);
+                bodyEl.style.opacity = '1';
+            }, 150);
+        }
+
+        // Helper to bold markdown-style text
+        function formatBody(text) {
+            return text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-900">$1</strong>');
+        }
+
+        function copyDraft() {
+            const tone = document.querySelector('input[name="draftTone"]:checked').value;
+            const text = `Subject: ${drafts[tone].subject}\n\n${drafts[tone].body}`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.querySelector('#communication button');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+                btn.classList.remove('text-slate-600');
+                btn.classList.add('text-green-600', 'border-green-200', 'bg-green-50');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.add('text-slate-600');
+                    btn.classList.remove('text-green-600', 'border-green-200', 'bg-green-50');
+                }, 2000);
+            });
+        }
+
+    </script>
+</body>
+</html>
+
+
